@@ -196,13 +196,13 @@ export default function PCBView({ state, locked: lockedProp }: Props) {
               </g>
             );
           })}
-          <text x={BW/2} y="12" textAnchor="middle" fill="#c8a040" fontSize="6"
-                opacity="0.85" fontFamily="monospace">
-            Physical Copper Torus Wrap — Zero Rollover Energy Cost
+          <text x={BW/2} y="11" textAnchor="middle" fill="#ffffff" fontSize="9"
+                fontFamily="monospace" fontWeight="bold">
+            Physical Copper Torus Wrap
           </text>
 
           {/* ── Layer label — TOP of board ────────────────────────── */}
-          <text x={BW/2} y={MT-8} textAnchor="middle" fill="#1a4020" fontSize="5.5"
+          <text x={BW/2} y={MT-8} textAnchor="middle" fill="#1a4020" fontSize="8"
                 fontFamily="monospace">
             Layer 1 Top — Ring A (11-stage VCRO One-Hot Kinetic Counter)
           </text>
@@ -213,15 +213,15 @@ export default function PCBView({ state, locked: lockedProp }: Props) {
             return (
               <g key={`rb${y}`}>
                 <line x1={tx(0)} y1={ty(y)} x2={tx(RING_A-1)} y2={ty(y)}
-                      stroke={isActive ? '#006688' : '#003344'}
-                      strokeWidth={isActive ? 1.5 : 1}
+                      stroke={isActive ? '#00ddff' : '#004466'}
+                      strokeWidth={isActive ? 2.8 : 1.8}
                       strokeDasharray="5,3" opacity="0.7"/>
                 {isActive && (
                   <line x1={tx(0)} y1={ty(y)} x2={tx(RING_A-1)} y2={ty(y)}
-                        stroke="#00aacc" strokeWidth="1.2" strokeDasharray="5,3"
-                        opacity="0.45" filter="url(#trace-glow)"/>
+                        stroke="#00ccff" strokeWidth="2.2" strokeDasharray="5,3"
+                        opacity="0.55" filter="url(#trace-glow)"/>
                 )}
-                <text x={tx(RING_A-1)+5} y={ty(y)+3} fill="#1a3a28" fontSize="5"
+                <text x={tx(RING_A-1)+5} y={ty(y)+3} fill="#1a3a28" fontSize="7.5"
                       fontFamily="monospace">B{y}</text>
               </g>
             );
@@ -233,15 +233,15 @@ export default function PCBView({ state, locked: lockedProp }: Props) {
             return (
               <g key={`ra${x}`}>
                 <line x1={tx(x)} y1={ty(0)} x2={tx(x)} y2={ty(RING_B-1)}
-                      stroke={isActive ? '#1a4499' : '#0a1a44'}
-                      strokeWidth={isActive ? 2 : 1.5} opacity="0.8"/>
+                      stroke={isActive ? '#66aaff' : '#112255'}
+                      strokeWidth={isActive ? 3.2 : 2.2} opacity="0.8"/>
                 {isActive && (
                   <line x1={tx(x)} y1={ty(0)} x2={tx(x)} y2={ty(RING_B-1)}
                         stroke="#4488ff" strokeWidth="1.5" opacity="0.4"
                         filter="url(#trace-glow)"/>
                 )}
                 <text x={tx(x)} y={ty(0)-5} textAnchor="middle"
-                      fill="#1a3344" fontSize="5" fontFamily="monospace">A{x}</text>
+                      fill="#1a3344" fontSize="7.5" fontFamily="monospace">A{x}</text>
               </g>
             );
           })}
@@ -297,9 +297,9 @@ export default function PCBView({ state, locked: lockedProp }: Props) {
                    style={{ cursor: 'crosshair' }}>
                   {/* Chip footprint — glows green when hot */}
                   <rect x={nx-4} y={ny-2.5} width={8} height={5}
-                        fill={isHot ? 'rgba(0,255,136,0.12)' : '#071409'}
-                        stroke={isActive ? (isHot ? '#00ff88' : '#1a4433') : '#0c1c10'}
-                        strokeWidth={isHot ? 0.8 : 0.4} rx="0.5"/>
+                        fill={isHot ? 'rgba(0,255,136,0.22)' : '#071409'}
+                        stroke={isActive ? (isHot ? '#00ff88' : '#1a3020') : '#0c1c10'}
+                        strokeWidth={isHot ? 2.2 : 0.8} rx="0.5"/>
                   {/* Capacitor charge-fill animation — rises from bottom when hot */}
                   {isHot && (
                     <rect x={nx-3.5} y={ny+2.5} width={7} height={0}
@@ -349,7 +349,7 @@ export default function PCBView({ state, locked: lockedProp }: Props) {
                   )}
                   {/* Coordinate label (sparse) */}
                   {(x % 3 === 0 && y % 4 === 0) && (
-                    <text x={nx+5} y={ny-3} fill="#142818" fontSize="4" fontFamily="monospace">
+                    <text x={nx+5} y={ny-3} fill="#142818" fontSize="6" fontFamily="monospace">
                       ({x},{y})
                     </text>
                   )}
@@ -393,55 +393,55 @@ export default function PCBView({ state, locked: lockedProp }: Props) {
           )}
 
           {/* ── Flip-flop chips — Ring A circle (left) ───────────── */}
-          <circle cx="32" cy={BH/2} r="24" fill="none" stroke="#1a3020"
-                  strokeWidth="0.5" strokeDasharray="2,2" opacity="0.7"/>
-          <text x="32" y={BH/2-38} textAnchor="middle" fill="#1a4028"
-                fontSize="5.5" fontFamily="monospace">VCRO</text>
-          <text x="32" y={BH/2-32} textAnchor="middle" fill="#1a4028"
-                fontSize="4.5" fontFamily="monospace">Ring A (11)</text>
+          <circle cx="32" cy={BH/2} r="24" fill="none" stroke="#2a5a3a"
+                  strokeWidth="1.2" strokeDasharray="2,2" opacity="0.7"/>
+          <text x="32" y={BH/2-38} textAnchor="middle" fill="#ffffff"
+                fontSize="8" fontFamily="monospace">VCRO</text>
+          <text x="32" y={BH/2-32} textAnchor="middle" fill="#ffffff"
+                fontSize="7" fontFamily="monospace">Ring A (11)</text>
           {chipsA.map(({x, y, i}) => {
             const on = tokenA === i;
             return (
               <g key={`ca${i}`}>
                 {on && (
-                  <rect x={x-7} y={y-5} width={14} height={10}
-                        fill={trajectoryColor} opacity={0.15}
+                  <rect x={x-8} y={y-6} width={16} height={12}
+                        fill="rgba(0,255,136,0.25)"
                         filter="url(#chip-glow)" rx="2"/>
                 )}
-                <rect x={x-4.5} y={y-2.5} width={9} height={5}
-                      fill={on ? '#091a28' : '#060d0a'}
-                      stroke={on ? trajectoryColor : '#1a3020'}
-                      strokeWidth={on ? 1.5 : 0.5} rx="0.5"/>
-                <text x={x} y={y+1.8} textAnchor="middle"
-                      fill={on ? trajectoryColor : '#1a3020'}
-                      fontSize="3.5" fontFamily="monospace">{i}</text>
+                <rect x={x-5.5} y={y-3} width={11} height={6}
+                      fill={on ? '#0a2a1f' : '#1f3a2a'}
+                      stroke={on ? '#00ff88' : '#66ffaa'}
+                      strokeWidth={on ? 2.5 : 1.8} rx="1.5"/>
+                <text x={x} y={y+2.2} textAnchor="middle"
+                      fill={on ? '#00ff88' : '#aaffcc'}
+                      fontSize="6" fontFamily="monospace">{i}</text>
               </g>
             );
           })}
 
           {/* ── Flip-flop chips — Ring B circle (right) ──────────── */}
-          <circle cx={BW-32} cy={BH/2} r="28" fill="none" stroke="#1a3020"
-                  strokeWidth="0.5" strokeDasharray="2,2" opacity="0.7"/>
-          <text x={BW-32} y={BH/2-44} textAnchor="middle" fill="#1a4028"
-                fontSize="5.5" fontFamily="monospace">VCRO</text>
-          <text x={BW-32} y={BH/2-38} textAnchor="middle" fill="#1a4028"
-                fontSize="4.5" fontFamily="monospace">Ring B (13)</text>
+          <circle cx={BW-32} cy={BH/2} r="28" fill="none" stroke="#2a5a3a"
+                  strokeWidth="1.2" strokeDasharray="2,2" opacity="0.7"/>
+          <text x={BW-32} y={BH/2-44} textAnchor="middle" fill="#ffffff"
+                fontSize="8" fontFamily="monospace">VCRO</text>
+          <text x={BW-32} y={BH/2-38} textAnchor="middle" fill="#ffffff"
+                fontSize="7" fontFamily="monospace">Ring B (13)</text>
           {chipsB.map(({x, y, i}) => {
             const on = tokenB === i;
             return (
               <g key={`cb${i}`}>
                 {on && (
-                  <rect x={x-7} y={y-5} width={14} height={10}
-                        fill={trajectoryColor} opacity={0.15}
+                  <rect x={x-8} y={y-6} width={16} height={12}
+                        fill="rgba(0,255,136,0.25)"
                         filter="url(#chip-glow)" rx="2"/>
                 )}
-                <rect x={x-4.5} y={y-2.5} width={9} height={5}
-                      fill={on ? '#091a28' : '#060d0a'}
-                      stroke={on ? '#00aacc' : '#1a3020'}
-                      strokeWidth={on ? 1.5 : 0.5} rx="0.5"/>
-                <text x={x} y={y+1.8} textAnchor="middle"
-                      fill={on ? '#00bbdd' : '#1a3020'}
-                      fontSize="3.5" fontFamily="monospace">{i}</text>
+                <rect x={x-5.5} y={y-3} width={11} height={6}
+                      fill={on ? '#0a2a1f' : '#1f3a2a'}
+                      stroke={on ? '#00ff88' : '#66ffaa'}
+                      strokeWidth={on ? 2.5 : 1.8} rx="1.5"/>
+                <text x={x} y={y+2.2} textAnchor="middle"
+                      fill={on ? '#00ff88' : '#aaffcc'}
+                      fontSize="6" fontFamily="monospace">{i}</text>
               </g>
             );
           })}
@@ -454,7 +454,7 @@ export default function PCBView({ state, locked: lockedProp }: Props) {
                 <rect x={bx-7} y={by-4} width={14} height={8}
                       fill="#071409" stroke="#1a4020" strokeWidth="0.6" rx="1"/>
                 <text x={bx} y={by+1.5} textAnchor="middle"
-                      fill="#1a4020" fontSize="4" fontFamily="monospace">SCU{i}</text>
+                      fill="#1a4020" fontSize="6" fontFamily="monospace">SCU{i}</text>
               </g>
             );
           })}
@@ -462,14 +462,14 @@ export default function PCBView({ state, locked: lockedProp }: Props) {
 
         {/* ── Node hover callout ────────────────────────────────── */}
         {hover && (
-          <div className="absolute z-20 pointer-events-none rounded p-2 font-mono-tech text-[8px]"
+          <div className="absolute z-20 pointer-events-none rounded p-2 font-mono-tech text-[10px]"
                style={{
                  left: `${Math.min(hover.px / BW * 100 + 3, 58)}%`,
                  top:  `${Math.min(hover.py / BH * 100 - 5, 62)}%`,
                  background: 'rgba(7,11,20,0.95)',
                  border: '1px solid var(--cyan)',
                  color: 'var(--cyan)',
-                 minWidth: 140,
+                 minWidth: 155,
                  backdropFilter: 'blur(4px)',
                }}>
             <div className="font-bold">Node ({hover.x},{hover.y})</div>

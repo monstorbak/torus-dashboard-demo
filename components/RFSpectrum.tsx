@@ -39,6 +39,8 @@ export default function RFSpectrum({ state }: Props) {
     const ctx = c.getContext('2d')!;
     const W = c.width, H = c.height;
     ctx.clearRect(0, 0, W, H);
+    ctx.imageSmoothingEnabled = false;
+    ctx.textRendering = 'geometricPrecision';   // forces crisp text on canvas
 
     // Grid lines
     ctx.strokeStyle = 'rgba(30,58,95,0.6)'; ctx.lineWidth = 0.5;
@@ -92,8 +94,11 @@ export default function RFSpectrum({ state }: Props) {
 
     // SNR
     const snrC = state.signalSnr > 10 ? '#00ff88' : state.signalSnr > 0 ? '#ffaa00' : '#ff6644';
-    ctx.fillStyle = snrC; ctx.font = 'bold 10px monospace';
-    ctx.fillText(`SNR ${state.signalSnr.toFixed(1)} dB`, W - 78, 13);
+    ctx.fillStyle = snrC;
+    ctx.font = 'bold 13px "Share Tech Mono", monospace';
+    ctx.shadowBlur = 0;
+    ctx.shadowColor = 'transparent';
+    ctx.fillText(`SNR ${state.signalSnr.toFixed(1)} dB`, W - 88, 16);
     ctx.fillStyle = 'rgba(100,140,180,0.7)'; ctx.font = '8px monospace';
     ctx.fillText('0 dBm', 3, 10);
     ctx.fillText('-120', 3, H - 3);

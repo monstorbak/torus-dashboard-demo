@@ -71,7 +71,7 @@ function ChordBars({ chord }: { chord: {r11:number;r13:number;r17:number} }) {
     <div className="flex flex-col gap-1.5 w-full">
       {items.map(({ l, v, max, color }) => (
         <div key={l} className="flex items-center gap-2">
-          <span className="font-mono-tech text-[9px] w-6 shrink-0"
+          <span className="font-mono-tech text-[11px] w-6 shrink-0"
                 style={{ color: 'var(--white-dim)' }}>{l}</span>
           <div className="flex-1 h-3 rounded-sm overflow-hidden"
                style={{ background: 'rgba(10,20,40,0.8)' }}>
@@ -82,7 +82,7 @@ function ChordBars({ chord }: { chord: {r11:number;r13:number;r17:number} }) {
                    boxShadow: `0 0 6px ${color}66`,
                  }}/>
           </div>
-          <span className="font-mono-tech text-[10px] font-bold w-5 text-right shrink-0"
+          <span className="font-mono-tech text-[12px] font-bold w-5 text-right shrink-0"
                 style={{ color }}>{v}</span>
           <span className="font-mono-tech text-[8px] w-7 shrink-0"
                 style={{ color: 'rgba(100,140,180,0.5)' }}>/{max}</span>
@@ -183,7 +183,7 @@ export default function LockStatus({ state, devMode }: Props) {
 
   return (
     <div className="panel flex flex-col h-full p-2 gap-2 overflow-hidden">
-      <div className="font-orbitron text-[10px] font-bold tracking-widest shrink-0"
+      <div className="font-orbitron text-[12px] font-bold tracking-widest shrink-0"
            style={{ color: 'var(--cyan)' }}>
         LOCK STATUS
       </div>
@@ -197,7 +197,7 @@ export default function LockStatus({ state, devMode }: Props) {
 
       {/* ── Chord Bars ──────────────────────────────────────────────── */}
       <div className="shrink-0">
-        <div className="font-mono-tech text-[8px] mb-1.5"
+        <div className="font-mono-tech text-[10px] mb-1.5"
              style={{ color: 'var(--white-dim)' }}>ISOMORPHIC CHORD</div>
         <ChordBars chord={chord} />
       </div>
@@ -206,7 +206,7 @@ export default function LockStatus({ state, devMode }: Props) {
 
       {/* ── Next Hop Prediction ───────────────────────────────────── */}
       <div className="shrink-0">
-        <div className="font-mono-tech text-[8px] mb-1"
+        <div className="font-mono-tech text-[10px] mb-1"
              style={{ color: 'var(--white-dim)' }}>NEXT HOP PREDICTION</div>
         <div className="flex gap-2 items-end">
           <div style={{ width: 110, height: 62, flexShrink: 0 }}>
@@ -219,15 +219,15 @@ export default function LockStatus({ state, devMode }: Props) {
               isStable={isPredictionStable}
             />
           </div>
-          <div className="flex flex-col gap-0.5 text-[8px] font-mono-tech flex-1">
+          <div className="flex flex-col gap-0.5 text-[10px] font-mono-tech flex-1">
             <div style={{ color: 'var(--white-dim)' }}>
-              r₁₁′ = <span style={{ color: '#4488ff', fontWeight: 'bold' }}>{predictedChord.r11}</span>
+              r₁₁′ = <span style={{ color: '#4488ff', fontWeight: 'bold', fontSize: '13px' }}>{predictedChord.r11}</span>
             </div>
             <div style={{ color: 'var(--white-dim)' }}>
-              r₁₃′ = <span style={{ color: '#00bbdd', fontWeight: 'bold' }}>{predictedChord.r13}</span>
+              r₁₃′ = <span style={{ color: '#00bbdd', fontWeight: 'bold', fontSize: '13px' }}>{predictedChord.r13}</span>
             </div>
             <div style={{ color: 'var(--white-dim)' }}>
-              r₁₇′ = <span style={{ color: '#00ff88', fontWeight: 'bold' }}>{predictedChord.r17}</span>
+              r₁₇′ = <span style={{ color: '#00ff88', fontWeight: 'bold', fontSize: '13px' }}>{predictedChord.r17}</span>
             </div>
             <div className="mt-0.5" style={{ color: 'rgba(100,140,180,0.6)' }}>
               ratio {mediantRatio.p}/{mediantRatio.q}
@@ -246,12 +246,12 @@ export default function LockStatus({ state, devMode }: Props) {
 
       {/* ── Mediant Reflex Arc ────────────────────────────────────── */}
       <div className="flex-1 min-h-0 overflow-hidden">
-        <div className="font-mono-tech text-[8px] mb-1"
+        <div className="font-mono-tech text-[10px] mb-1"
              style={{ color: 'var(--white-dim)' }}>MEDIANT REFLEX ARC</div>
         <div className="space-y-1 overflow-hidden">
           {mediantTree.slice(0, 7).map((node, i) => (
             <div key={i} className="flex items-center gap-1.5">
-              <span className="font-mono-tech text-[7px] w-3"
+              <span className="font-mono-tech text-[9px] w-3"
                     style={{ color: 'rgba(100,140,180,0.5)' }}>{node.depth}</span>
               <div className="flex-1 h-1 rounded-full overflow-hidden"
                    style={{ background: 'rgba(10,20,40,0.8)' }}>
@@ -263,7 +263,7 @@ export default function LockStatus({ state, devMode }: Props) {
                          : 'rgba(30,58,95,0.6)',
                      }}/>
               </div>
-              <span className="font-mono-tech text-[9px] font-bold min-w-[36px] text-right"
+              <span className="font-mono-tech text-[11px] font-bold min-w-[36px] text-right"
                     style={{ color: node.active ? 'var(--cyan)' : 'rgba(30,74,122,0.9)' }}>
                 {node.p}/{node.q}
               </span>
@@ -292,14 +292,14 @@ export default function LockStatus({ state, devMode }: Props) {
                  }}/>
           ))}
         </div>
-        <div className="font-mono-tech text-[8px]" style={{ color: 'var(--white-dim)' }}>
+        <div className="font-mono-tech text-[10px]" style={{ color: 'var(--white-dim)' }}>
           Cycle {cycleCount+1} · {phaseName}
         </div>
       </div>
 
       {/* ── Dev Panel ────────────────────────────────────────────── */}
       {devMode && (
-        <div className="shrink-0 rounded p-1.5 font-mono-tech text-[7px]"
+        <div className="shrink-0 rounded p-1.5 font-mono-tech text-[9px]"
              style={{ background: 'rgba(0,0,0,0.5)', border: '1px solid rgba(255,170,0,0.3)' }}>
           <div className="font-bold mb-0.5" style={{ color: 'var(--amber)' }}>DEV (~)</div>
           <div style={{ color: 'var(--white-dim)' }}>
