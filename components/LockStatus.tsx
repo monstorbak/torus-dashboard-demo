@@ -167,27 +167,19 @@ function Speedometer({ value, max, label, unit, color = '#00ccff', isStable = fa
 export default function LockStatus({ state, devMode }: Props) {
   const { chord, locked, lockTime, lockProgress, predictedChord,
           hopInterval, mediantTree, mediantRatio, phaseIndex,
-          cycleCount, phaseName } = state;
+          cycleCount, phaseName, isPredictionStable } = state;
 
-  // ── Smoothed & Stable Hop Interval ──────────────────────────────────
+  // ── UI-side smoothing only — stability computed in simulator ─────────
   const [displayedHopInterval, setDisplayedHopInterval] = useState(hopInterval);
-  const [isPredictionStable, setIsPredictionStable] = useState(false);
 
   useEffect(() => {
-    // Confidence from arc depth — active nodes filtered at any depth
     const activeDepth = mediantTree.filter(n => n.active).length;
     const confidence = Math.min(1, activeDepth / 5);
-
-    // Strong smoothing (0.88 hold) when confident; lighter (0.45) when not
     const smoothing = confidence > 0.65 ? 0.88 : 0.45;
     const smoothed = displayedHopInterval * smoothing + hopInterval * (1 - smoothing);
     setDisplayedHopInterval(Math.round(smoothed));
-
-    // Stable = locked + high arc confidence + needle actually settled
-    const stable = locked && confidence > 0.7 && Math.abs(smoothed - hopInterval) < 7;
-    setIsPredictionStable(stable);
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [hopInterval, mediantTree, locked]);
+  }, [hopInterval, mediantTree]);
 
   return (
     <div className="panel flex flex-col h-full p-2 gap-2 overflow-hidden">

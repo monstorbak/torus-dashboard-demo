@@ -23,14 +23,15 @@ export const RING_C = 17;  // third dimension / harmonic validation
 export const NODE_COUNT = RING_A * RING_B; // 143 coincidence nodes
 
 // ── Demo phase durations (seconds) ──────────────────────────────────────────
-export const PHASE_DURATIONS = [8, 6, 8, 13, 10]; // sum = 45s
+// Phase 3 extended to 16s — gives gauge time to stabilize and audience time to see it
+export const PHASE_DURATIONS = [8, 6, 8, 16, 7]; // sum = 45s
 export const PHASE_NAMES = [
   'BROADBAND CHAOS',
-  'PHASE VELOCITY TRANSDUCTION',
-  'RESONANCE LOCK',
-  'HOP PREDICTION & KINETIC INTERLOCK',
+  'RF BIAS MODULATION',
+  'COHERENT TRAJECTORY EMERGING',
+  'RESONANCE LOCK + PREDICTION',
   'PHYSICS VALIDATION',
-];
+] as const;
 
 export interface ActiveNode {
   x: number;       // 0..RING_A-1
@@ -88,6 +89,9 @@ export interface SimulatorState {
   signalSnr: number;        // dB
   seed: number;             // current RNG seed (shown in dev panel)
   hitCounts: Uint32Array;   // raw hit counts per node
+
+  // Centralized stability flag — computed in simulator, not in UI
+  isPredictionStable: boolean;
 }
 
 // ── Seeded PRNG (Mulberry32) ─────────────────────────────────────────────────
@@ -161,6 +165,8 @@ export class IsomorphSimulator {
   private hopIntervalSmoothed = 100; // internal EMA for the raw hop interval
   private rawHopInterval = 92;       // "true" underlying interval, phase-aware
   private stabilizationTimer = 0;   // seconds spent in locked state
+  private lastHopIntervals: number[] = []; // rolling window for variance check
+  private lastLockTime = 0;          // sim time when lock was first declared
 
   // EMA decay constant for resonance map
   private readonly EMA_ALPHA = 0.05;
@@ -268,6 +274,8 @@ export class IsomorphSimulator {
       this.hopIntervalSmoothed = 100;
       this.rawHopInterval = 92;
       this.stabilizationTimer = 0;
+      this.lastLockTime = 0;
+      this.lastHopIntervals = [];
       this._generateHopSequence();
     }
 
@@ -344,6 +352,7 @@ export class IsomorphSimulator {
         if (this.acquireStart < 0) this.acquireStart = loopTime;
         if (loopTime - this.acquireStart > 0.3) {
           this.lockDeclaredAt = loopTime;
+          this.lastLockTime = loopTime;
           this.lockTime = 8 + this.rng() * 10; // 8-18ms (per spec)
         }
       }
@@ -439,36 +448,49 @@ export class IsomorphSimulator {
     // Phases 3–4: locked, stabilized with micro-drift only
     let hopIntervalMs: number;
     const hopDt = 1 / 60; // approximate frame time for stabilization
+    const TARGET_HOP = 92; // settled target value in ms
 
     if (phaseIndex <= 1) {
       // Broadband chaos / RF modulation — wide noisy swings
       this.stabilizationTimer = 0;
+      this.lastLockTime = 0;
+      this.lastHopIntervals = [];
       this.rawHopInterval = 65 + this.rng() * 70;
       this.frozenHopInterval = -1;
       hopIntervalMs = this.rawHopInterval;
     } else if (phaseIndex === 2) {
-      // Coherent trajectory emerging — start settling toward 92ms
+      // Coherent trajectory emerging — start settling
       this.stabilizationTimer = 0;
-      this.rawHopInterval = this.rawHopInterval * 0.92 + (88 + this.rng() * 12) * 0.08;
+      this.lastLockTime = 0;
+      this.rawHopInterval = 85 + this.rng() * 18;
       this.frozenHopInterval = -1;
       hopIntervalMs = this.rawHopInterval;
     } else {
-      // Phases 3–4: lock confirmed
+      // Phases 3–4: lock confirmed — three-stage stabilization
+      // Track when we first entered lock
+      if (this.lastLockTime === 0) this.lastLockTime = loopTime;
       this.stabilizationTimer += hopDt;
 
-      if (this.stabilizationTimer > 1.2) {
-        // Fully stabilized — strong damping toward 92ms + tiny jitter
-        this.rawHopInterval = this.rawHopInterval * 0.96 + 92 * 0.04;
-        if (this.rng() < 0.12) {
-          this.rawHopInterval += (this.rng() - 0.5) * 3.5;
-        }
-        this.rawHopInterval = Math.max(72, Math.min(118, this.rawHopInterval));
+      if (this.stabilizationTimer < 2.5) {
+        // Stage 1: Early lock — fast settling (0-2.5s)
+        this.rawHopInterval = this.rawHopInterval * 0.82 + TARGET_HOP * 0.18;
+      } else if (this.stabilizationTimer < 8.0) {
+        // Stage 2: Mid lock — strong convergence (2.5-8s)
+        this.rawHopInterval = this.rawHopInterval * 0.94 + TARGET_HOP * 0.06;
       } else {
-        // Early lock — gentle settling
-        this.rawHopInterval = this.rawHopInterval * 0.85 + 92 * 0.15;
+        // Stage 3: Late lock — rock solid with sinusoidal micro-drift (8s+)
+        this.rawHopInterval = TARGET_HOP + Math.sin(loopTime * 0.8) * 1.2;
+        if (this.rng() < 0.07) {
+          this.rawHopInterval += (this.rng() - 0.5) * 2.8;
+        }
       }
+      this.rawHopInterval = Math.max(60, Math.min(140, this.rawHopInterval));
       hopIntervalMs = Math.round(this.rawHopInterval);
     }
+
+    // Rolling window for variance-based stability detection
+    this.lastHopIntervals.push(hopIntervalMs);
+    if (this.lastHopIntervals.length > 8) this.lastHopIntervals.shift();
 
     // ── Lock status ──────────────────────────────────────────────────────
     let lockStatus: 'searching' | 'acquiring' | 'locked' = 'searching';
@@ -483,6 +505,25 @@ export class IsomorphSimulator {
     const snrBase = phaseIndex === 0 ? -5 : 5 + phaseIndex * 8;
     const snr = snrBase + (this.rng() - 0.5) * 4;
 
+    // ── Centralized isPredictionStable — single source of truth ─────────
+    const isLocked = this.lockDeclaredAt > 0;
+    const activeDepth = mediantTree.filter(n => n.active).length;
+    const mediantConfidence = Math.min(1, activeDepth / 5);
+    const avgHop = this.lastHopIntervals.length > 0
+      ? this.lastHopIntervals.reduce((a, b) => a + b, 0) / this.lastHopIntervals.length
+      : hopIntervalMs;
+    const maxDeviation = this.lastHopIntervals.length > 0
+      ? Math.max(...this.lastHopIntervals.map(h => Math.abs(h - avgHop)))
+      : 999;
+    const timeInLock = isLocked && this.lastLockTime > 0
+      ? loopTime - this.lastLockTime
+      : 0;
+    const isPredictionStable =
+      isLocked &&
+      mediantConfidence > 0.72 &&
+      maxDeviation < 6.5 &&
+      timeInLock > 2.8;
+
     return {
       simTime: loopTime,
       phaseIndex,
@@ -491,7 +532,7 @@ export class IsomorphSimulator {
       cycleCount: this.cycleCount,
       activeNodes,
       chord,
-      locked: this.lockDeclaredAt > 0,
+      locked: isLocked,
       lockTime: this.lockTime,
       lockProgress,
       predictedChord,
@@ -505,6 +546,7 @@ export class IsomorphSimulator {
       signalSnr: snr,
       seed: this.seed,
       hitCounts: new Uint32Array(this.hitCounts),
+      isPredictionStable,
     };
   }
 

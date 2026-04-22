@@ -96,7 +96,7 @@ export default function Dashboard() {
          style={{ background: 'var(--bg)', color: 'var(--white)' }}>
 
       {/* ══ HEADER ═══════════════════════════════════════════════════════ */}
-      <header className="shrink-0 flex items-center justify-between px-4"
+      <header className="shrink-0 flex items-center justify-between px-4 relative"
               style={{
                 height: '7%',
                 background: 'linear-gradient(180deg, #080f1e 0%, var(--bg-panel) 100%)',
@@ -117,31 +117,21 @@ export default function Dashboard() {
               Live Physics Demonstration · Hardware Emulation Mode
             </div>
           </div>
-          <div className="font-mono-tech text-[8px] font-bold px-2 py-0.5 rounded ml-2"
-               style={{
-                 background: 'rgba(0,40,10,0.8)',
-                 border: '1px solid rgba(0,180,80,0.4)',
-                 color: '#00cc66',
-                 whiteSpace: 'nowrap',
-               }}>
-            LIVE PHYSICS ENGINE — NOT PRE-RENDERED
-          </div>
         </div>
 
-        {/* Center */}
-        <div className="flex flex-col items-center gap-0.5">
-          <div className="font-mono-tech text-[9px] font-bold px-3 py-0.5 rounded"
-               style={{
-                 background: 'rgba(60,0,0,0.5)',
-                 border: '1px solid rgba(180,40,40,0.4)',
-                 color: '#ff6666',
-                 letterSpacing: '0.12em',
-               }}>
-            UNCLASSIFIED // FOR OFFICIAL USE ONLY
-          </div>
+        {/* Center — cycle + phase name, prominent */}
+        <div className="absolute left-1/2" style={{ transform: 'translateX(-50%)' }}>
           {state && (
-            <div className="font-mono-tech text-[8px]" style={{ color: 'var(--white-dim)' }}>
-              CYCLE {state.cycleCount+1} &nbsp;·&nbsp; {state.phaseName}
+            <div className="font-orbitron font-bold tracking-widest text-center whitespace-nowrap"
+                 style={{
+                   fontSize: 15,
+                   color: locked ? '#00ff88' : 'var(--cyan)',
+                   textShadow: locked
+                     ? '0 0 14px rgba(0,255,136,0.55)'
+                     : '0 0 14px rgba(0,212,255,0.45)',
+                   letterSpacing: '0.14em',
+                 }}>
+              CYCLE {state.cycleCount + 1} &nbsp;·&nbsp; {state.phaseName}
             </div>
           )}
         </div>
