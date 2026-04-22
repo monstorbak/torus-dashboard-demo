@@ -239,7 +239,11 @@ export default function Dashboard() {
         </div>
 
         {/* CENTER-RIGHT 26%: 3D Torus */}
-        <div className="shrink-0" style={{ width: '26%' }}>
+        <div className="shrink-0" style={{
+          width: '26%',
+          filter: freezeFrame ? 'brightness(1.35) saturate(1.2)' : 'none',
+          transition: 'filter 0.15s ease',
+        }}>
           {state && <TorusView state={state} paused={paused} />}
         </div>
 
@@ -272,12 +276,26 @@ export default function Dashboard() {
           2D PCBA ↔ 3D Manifold — Real-time synchronized visualization of exact hardware in
           ISOMORPH-023 patent · Passive analog front-end · Zero static power in interlocks ·
           O(1) lock · N₁₁ × N₁₃ × N₁₇ = 2,431 coincidence states · Kinetic Interlock engaged ·
-          P = pause · N = next phase · C = captions · F = fullscreen · ` = dev panel
+          P = pause · N = next phase · S = still frame (1.5s) · C = captions · F = fullscreen · ` = dev panel
           &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;
         </div>
       </footer>
 
       {/* ══ PHASE CAPTION ════════════════════════════════════════════════ */}
+      {/* Freeze-frame flash indicator */}
+      {freezeFrame && (
+        <div className="fixed top-[8%] left-1/2 z-50 font-mono-tech text-[10px] font-bold px-3 py-1 rounded"
+             style={{
+               transform: 'translateX(-50%)',
+               background: 'rgba(0,255,136,0.12)',
+               border: '1px solid rgba(0,255,136,0.5)',
+               color: '#00ff88',
+               letterSpacing: '0.15em',
+             }}>
+          ⏸ STILL FRAME — 1.5 s
+        </div>
+      )}
+
       {captions && state && (
         <div className="fixed bottom-12 left-1/2 z-50 font-mono-tech text-center"
              style={{
