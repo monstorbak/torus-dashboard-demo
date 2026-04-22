@@ -7,7 +7,7 @@
  *   - Semi-circular hop prediction speedometer
  *   - Mediant Reflex Arc convergence tree
  */
-import { useRef, useEffect } from 'react';
+import { useRef, useEffect, useState } from 'react';
 import type { SimulatorState } from '@/lib/isomorphSimulator';
 import { RING_A, RING_B, RING_C } from '@/lib/isomorphSimulator';
 
@@ -105,8 +105,8 @@ function ChordBars({ chord }: { chord: {r11:number;r13:number;r17:number} }) {
 }
 
 // ── Semi-circular speedometer ─────────────────────────────────────────────────
-function Speedometer({ value, max, label, unit, color = '#00ccff' }: {
-  value: number; max: number; label: string; unit: string; color?: string;
+function Speedometer({ value, max, label, unit, color = '#00ccff', stable = false }: {
+  value: number; max: number; label: string; unit: string; color?: string; stable?: boolean;
 }) {
   const cRef = useRef<HTMLCanvasElement>(null);
   useEffect(() => {
@@ -162,7 +162,14 @@ function Speedometer({ value, max, label, unit, color = '#00ccff' }: {
     ctx.fillText(unit, cx, cy - r*0.38 + 12);
     ctx.fillStyle = '#1e4a7a'; ctx.font = '7px monospace';
     ctx.fillText(label, cx, cy - 2);
-  }, [value, max, label, unit, color]);
+
+    // STABLE badge under needle
+    if (stable) {
+      ctx.fillStyle = '#00ff88';
+      ctx.font = 'bold 7px monospace';
+      ctx.fillText('STABLE', cx, cy - 2);
+    }
+  }, [value, max, label, unit, color, stable]);
 
   return <canvas ref={cRef} width={110} height={62} className="w-full h-full"/>;
 }
@@ -172,6 +179,24 @@ export default function LockStatus({ state, devMode }: Props) {
   const { chord, locked, lockTime, lockProgress, predictedChord,
           hopInterval, mediantTree, mediantRatio, phaseIndex,
           cycleCount, seed, hitCounts, phaseName } = state;
+
+  // ── Smoothed hop interval with hysteresis ───────────────────────────
+  const [displayedHopInterval, setDisplayedHopInterval] = useState(hopInterval);
+
+  useEffect(() => {
+    // Confidence: active node exists at depth ≥ 3 → high confidence → more smoothing
+    const hasDeepActive = mediantTree.some(n => n.active && n.depth >= 3);
+    const alpha = hasDeepActive ? 0.12 : 0.30; // lower alpha = heavier smoothing
+    setDisplayedHopInterval(prev => prev * (1 - alpha) + hopInterval * alpha);
+  }, [hopInterval, mediantTree]);
+
+  // ── Stability detection ─────────────────────────────────────────────
+  // Stable when mediant tree has converged to depth ≥ 4 AND lock is confirmed
+  const isStable = locked &&
+    mediantTree.some(n => n.active && n.depth >= 4) &&
+    mediantRatio.q > 0;
+
+  const gaugeColor = isStable ? '#00ff88' : '#00ccff';
 
   return (
     <div className="panel flex flex-col h-full p-2 gap-2 overflow-hidden">
@@ -202,8 +227,8 @@ export default function LockStatus({ state, devMode }: Props) {
              style={{ color: 'var(--white-dim)' }}>NEXT HOP PREDICTION</div>
         <div className="flex gap-2 items-end">
           <div style={{ width: 110, height: 62, flexShrink: 0 }}>
-            <Speedometer value={hopInterval} max={150} label="HOP INTERVAL" unit="ms"
-                         color="#00ccff"/>
+            <Speedometer value={displayedHopInterval} max={150} label="HOP INTERVAL" unit="ms"
+                         color={gaugeColor} stable={isStable}/>
           </div>
           <div className="flex flex-col gap-0.5 text-[8px] font-mono-tech flex-1">
             <div style={{ color: 'var(--white-dim)' }}>
@@ -218,6 +243,12 @@ export default function LockStatus({ state, devMode }: Props) {
             <div className="mt-0.5" style={{ color: 'rgba(100,140,180,0.6)' }}>
               ratio {mediantRatio.p}/{mediantRatio.q}
             </div>
+            {isStable && (
+              <div className="mt-1 font-bold text-[9px]"
+                   style={{ color: '#00ff88', letterSpacing: '0.1em' }}>
+                ● STABLE
+              </div>
+            )}
           </div>
         </div>
       </div>

@@ -157,6 +157,8 @@ export class IsomorphSimulator {
   private lockTime = 0;
   private lockDeclaredAt = -1;
   private acquireStart = -1;
+  private frozenHopInterval = -1;   // -1 = not frozen; set once arc converges
+  private hopIntervalSmoothed = 100; // internal EMA for the raw hop interval
 
   // EMA decay constant for resonance map
   private readonly EMA_ALPHA = 0.05;
@@ -260,6 +262,8 @@ export class IsomorphSimulator {
       this.hopHistory = [];
       this.lockDeclaredAt = -1;
       this.acquireStart = -1;
+      this.frozenHopInterval = -1;
+      this.hopIntervalSmoothed = 100;
       this._generateHopSequence();
     }
 
@@ -425,7 +429,31 @@ export class IsomorphSimulator {
       5
     );
 
-    const hopIntervalMs = 60 + this.rng() * 80; // 60-140ms per hop
+    // ── Hop interval — freeze once lock + arc convergence confirmed ─────
+    const rawHopMs = 60 + this.rng() * 80; // 60–140 ms raw
+
+    // Arc converged = mediantTree has an active node at depth ≥ 4
+    const { tree: earlyTree } = computeMediantTree(
+      this.hopHistory.slice(-6), 5
+    );
+    const arcConverged = earlyTree.some(n => n.active && n.depth >= 4);
+
+    let hopIntervalMs: number;
+    if (this.lockDeclaredAt > 0 && arcConverged) {
+      if (this.frozenHopInterval < 0) {
+        // First freeze — capture current smoothed value
+        this.frozenHopInterval = this.hopIntervalSmoothed;
+      }
+      // Allow only very slow drift (±0.5 ms/tick)
+      const drift = (this.rng() - 0.5) * 1.0;
+      this.frozenHopInterval = Math.max(60, Math.min(140, this.frozenHopInterval + drift));
+      hopIntervalMs = this.frozenHopInterval;
+    } else {
+      // Not locked or arc not converged — update smoothed EMA normally
+      this.frozenHopInterval = -1;
+      this.hopIntervalSmoothed = this.hopIntervalSmoothed * 0.85 + rawHopMs * 0.15;
+      hopIntervalMs = this.hopIntervalSmoothed;
+    }
 
     // ── Lock status ──────────────────────────────────────────────────────
     let lockStatus: 'searching' | 'acquiring' | 'locked' = 'searching';
@@ -504,6 +532,8 @@ export class IsomorphSimulator {
     this.hopHistory = [];
     this.lockDeclaredAt = -1;
     this.acquireStart = -1;
+    this.frozenHopInterval = -1;
+    this.hopIntervalSmoothed = 100;
     this._generateHopSequence();
     this.startTime = performance.now();
     this.lastFrameTime = this.startTime;
