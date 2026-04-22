@@ -159,6 +159,8 @@ export class IsomorphSimulator {
   private acquireStart = -1;
   private frozenHopInterval = -1;   // -1 = not frozen; set once arc converges
   private hopIntervalSmoothed = 100; // internal EMA for the raw hop interval
+  private rawHopInterval = 92;       // "true" underlying interval, phase-aware
+  private stabilizationTimer = 0;   // seconds spent in locked state
 
   // EMA decay constant for resonance map
   private readonly EMA_ALPHA = 0.05;
@@ -264,6 +266,8 @@ export class IsomorphSimulator {
       this.acquireStart = -1;
       this.frozenHopInterval = -1;
       this.hopIntervalSmoothed = 100;
+      this.rawHopInterval = 92;
+      this.stabilizationTimer = 0;
       this._generateHopSequence();
     }
 
@@ -429,30 +433,41 @@ export class IsomorphSimulator {
       5
     );
 
-    // ── Hop interval — freeze once lock + arc convergence confirmed ─────
-    const rawHopMs = 60 + this.rng() * 80; // 60–140 ms raw
-
-    // Arc converged = mediantTree has an active node at depth ≥ 4
-    const { tree: earlyTree } = computeMediantTree(
-      this.hopHistory.slice(-6), 5
-    );
-    const arcConverged = earlyTree.some(n => n.active && n.depth >= 4);
-
+    // ── Phase-aware hop interval stabilization ───────────────────────────
+    // Phases 0–1: chaotic, noisy
+    // Phase 2: settling
+    // Phases 3–4: locked, stabilized with micro-drift only
     let hopIntervalMs: number;
-    if (this.lockDeclaredAt > 0 && arcConverged) {
-      if (this.frozenHopInterval < 0) {
-        // First freeze — capture current smoothed value
-        this.frozenHopInterval = this.hopIntervalSmoothed;
-      }
-      // Allow only very slow drift (±0.5 ms/tick)
-      const drift = (this.rng() - 0.5) * 1.0;
-      this.frozenHopInterval = Math.max(60, Math.min(140, this.frozenHopInterval + drift));
-      hopIntervalMs = this.frozenHopInterval;
-    } else {
-      // Not locked or arc not converged — update smoothed EMA normally
+    const hopDt = 1 / 60; // approximate frame time for stabilization
+
+    if (phaseIndex <= 1) {
+      // Broadband chaos / RF modulation — wide noisy swings
+      this.stabilizationTimer = 0;
+      this.rawHopInterval = 65 + this.rng() * 70;
       this.frozenHopInterval = -1;
-      this.hopIntervalSmoothed = this.hopIntervalSmoothed * 0.85 + rawHopMs * 0.15;
-      hopIntervalMs = this.hopIntervalSmoothed;
+      hopIntervalMs = this.rawHopInterval;
+    } else if (phaseIndex === 2) {
+      // Coherent trajectory emerging — start settling toward 92ms
+      this.stabilizationTimer = 0;
+      this.rawHopInterval = this.rawHopInterval * 0.92 + (88 + this.rng() * 12) * 0.08;
+      this.frozenHopInterval = -1;
+      hopIntervalMs = this.rawHopInterval;
+    } else {
+      // Phases 3–4: lock confirmed
+      this.stabilizationTimer += hopDt;
+
+      if (this.stabilizationTimer > 1.2) {
+        // Fully stabilized — strong damping toward 92ms + tiny jitter
+        this.rawHopInterval = this.rawHopInterval * 0.96 + 92 * 0.04;
+        if (this.rng() < 0.12) {
+          this.rawHopInterval += (this.rng() - 0.5) * 3.5;
+        }
+        this.rawHopInterval = Math.max(72, Math.min(118, this.rawHopInterval));
+      } else {
+        // Early lock — gentle settling
+        this.rawHopInterval = this.rawHopInterval * 0.85 + 92 * 0.15;
+      }
+      hopIntervalMs = Math.round(this.rawHopInterval);
     }
 
     // ── Lock status ──────────────────────────────────────────────────────

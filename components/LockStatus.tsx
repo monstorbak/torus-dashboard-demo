@@ -178,14 +178,13 @@ export default function LockStatus({ state, devMode }: Props) {
     const activeDepth = mediantTree.filter(n => n.active).length;
     const confidence = Math.min(1, activeDepth / 5);
 
-    // Heavy smoothing (0.85 hold) when confident, lighter (0.4 hold) when not
-    const smoothingFactor = confidence > 0.6 ? 0.85 : 0.4;
-    const newValue = displayedHopInterval * smoothingFactor + hopInterval * (1 - smoothingFactor);
+    // Strong smoothing (0.88 hold) when confident; lighter (0.45) when not
+    const smoothing = confidence > 0.65 ? 0.88 : 0.45;
+    const smoothed = displayedHopInterval * smoothing + hopInterval * (1 - smoothing);
+    setDisplayedHopInterval(Math.round(smoothed));
 
-    setDisplayedHopInterval(newValue);
-
-    // Stable = locked + arc converged + needle has actually settled (< 8ms diff)
-    const stable = locked && confidence > 0.7 && Math.abs(newValue - hopInterval) < 8;
+    // Stable = locked + high arc confidence + needle actually settled
+    const stable = locked && confidence > 0.7 && Math.abs(smoothed - hopInterval) < 7;
     setIsPredictionStable(stable);
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [hopInterval, mediantTree, locked]);

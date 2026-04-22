@@ -4,9 +4,9 @@ import dynamic from 'next/dynamic';
 import { IsomorphSimulator, PHASE_DURATIONS, PHASE_NAMES } from '@/lib/isomorphSimulator';
 import type { SimulatorState } from '@/lib/isomorphSimulator';
 
+// 3D Torus removed — space redistributed to RF Spectrum + PCB + Lock Status
 const RFSpectrum = dynamic(() => import('@/components/RFSpectrum'), { ssr: false });
 const PCBView    = dynamic(() => import('@/components/PCBView'),    { ssr: false });
-const TorusView  = dynamic(() => import('@/components/TorusView'),  { ssr: false });
 const LockStatus = dynamic(() => import('@/components/LockStatus'), { ssr: false });
 
 function useUTCClock() {
@@ -24,9 +24,9 @@ const SIM = new IsomorphSimulator(0xDEADBEEF);
 const LOOP = PHASE_DURATIONS.reduce((a,b) => a+b, 0);
 
 export default function Dashboard() {
-  const [state, setState]      = useState<SimulatorState | null>(null);
-  const [paused, setPaused]    = useState(false);
-  const [dev, setDev]          = useState(false);
+  const [state, setState]       = useState<SimulatorState | null>(null);
+  const [paused, setPaused]     = useState(false);
+  const [dev, setDev]           = useState(false);
   const [captions, setCaptions] = useState(true);
   const [freezeFrame, setFreezeFrame] = useState(false);
   const freezeTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -46,7 +46,7 @@ export default function Dashboard() {
     return () => cancelAnimationFrame(rafRef.current);
   }, [paused]);
 
-  // Keys
+  // Keyboard controls
   useEffect(() => {
     const h = (e: KeyboardEvent) => {
       if (e.key === 'p' || e.key === 'P') setPaused(p => !p);
@@ -59,7 +59,6 @@ export default function Dashboard() {
           ? document.documentElement.requestFullscreen().catch(()=>{})
           : document.exitFullscreen().catch(()=>{});
       else if (e.key === 's' || e.key === 'S') {
-        // Still frame — pause 1.5s and brighten active path
         setFreezeFrame(true);
         setPaused(true);
         if (freezeTimerRef.current) clearTimeout(freezeTimerRef.current);
@@ -87,9 +86,9 @@ export default function Dashboard() {
   const captionLines = [
     'Noise Phase — Random energy distributed across all 143 coincidence nodes. No coherent trajectory.',
     'RF bias modulates three coprime VCRO rings (N=11, N=13, N=17). Phase residues shift.',
-    'Coherent trajectory emerges on the torus. Charge accumulates at exact coincidence node.',
+    'Coherent trajectory emerges on the physical copper. Charge accumulates at exact coincidence node.',
     'Kinetic Interlock engaged. Mediant Reflex Arc predicts next hop in constant time.',
-    'Physics Validation — Zero static power confirmed. O(1) lock. Thermal bloom at active node.',
+    'Physics Validation — Zero static power confirmed. O(1) lock. Thermal bloom at active MOSFET.',
   ];
 
   return (
@@ -118,7 +117,6 @@ export default function Dashboard() {
               Live Physics Demonstration · Hardware Emulation Mode
             </div>
           </div>
-          {/* LIVE badge */}
           <div className="font-mono-tech text-[8px] font-bold px-2 py-0.5 rounded ml-2"
                style={{
                  background: 'rgba(0,40,10,0.8)',
@@ -155,7 +153,6 @@ export default function Dashboard() {
             <div>{utc}</div>
             <div>10 MHz system clock</div>
           </div>
-          {/* Kinetic LED */}
           <div className="flex items-center gap-1.5">
             <div style={{
               width: 10, height: 10, borderRadius: '50%',
@@ -175,7 +172,7 @@ export default function Dashboard() {
         </div>
       </header>
 
-      {/* Loop progress */}
+      {/* Loop progress bar */}
       <div className="shrink-0" style={{ height: 2, background: 'var(--bg-panel)' }}>
         <div style={{
           height: '100%',
@@ -186,73 +183,31 @@ export default function Dashboard() {
         }}/>
       </div>
 
-      {/* ══ MAIN PANELS (89% height) ══════════════════════════════════════ */}
+      {/* ══ MAIN PANELS — 3 columns ═══════════════════════════════════════
+          RF Spectrum 30% | 2D PCB 44% | Lock Status 26%
+          (3D Torus removed — space redistributed to PCB for maximum impact)
+      ══════════════════════════════════════════════════════════════════════ */}
       <main className="flex-1 min-h-0 flex gap-1 p-1">
 
-        {/* LEFT 26%: RF Spectrum */}
-        <div className="shrink-0" style={{ width: '26%' }}>
+        {/* LEFT 30%: RF Spectrum + Waterfall */}
+        <div className="shrink-0" style={{ width: '30%' }}>
           {state && <RFSpectrum state={state} />}
         </div>
 
-        {/* CENTER-LEFT 26%: 2D PCB */}
-        <div className="shrink-0 relative" style={{
-          width: '26%',
+        {/* CENTER 44%: 2D Physical PCBA — wider for maximum visual impact */}
+        <div className="shrink-0" style={{
+          width: '44%',
           filter: freezeFrame ? 'brightness(1.35) saturate(1.2)' : 'none',
           transition: 'filter 0.15s ease',
         }}>
           {state && <PCBView state={state} locked={locked} />}
-          {/* Mapping bridge — pulsing arrows when locked */}
-          <div className="absolute right-0 top-1/2 z-10 flex flex-col items-center gap-1"
-               style={{ transform: 'translate(50%, -50%)' }}>
-            {locked ? (
-              <div className="flex flex-col items-center gap-0.5"
-                   style={{ animation: 'pulse-glow 1.2s ease-in-out infinite' }}>
-                <span style={{ color: '#00ff88', fontSize: 14, lineHeight: 1 }}>▶</span>
-                <div className="font-mono-tech text-[6px] font-bold"
-                     style={{
-                       color: '#00ff88',
-                       writingMode: 'vertical-rl',
-                       background: 'var(--bg)',
-                       padding: '2px 1px',
-                       border: '1px solid rgba(0,255,136,0.4)',
-                       borderRadius: 2,
-                       boxShadow: '0 0 6px rgba(0,255,136,0.3)',
-                     }}>
-                  LIVE
-                </div>
-                <span style={{ color: '#00ff88', fontSize: 14, lineHeight: 1 }}>◀</span>
-              </div>
-            ) : (
-              <div className="font-mono-tech text-[6px]"
-                   style={{
-                     color: 'var(--white-dim)',
-                     writingMode: 'vertical-rl',
-                     background: 'var(--bg)',
-                     padding: '2px 1px',
-                     border: '1px solid var(--border)',
-                     borderRadius: 2,
-                   }}>
-                MAP
-              </div>
-            )}
-          </div>
         </div>
 
-        {/* CENTER-RIGHT 26%: 3D Torus */}
-        <div className="shrink-0" style={{
-          width: '26%',
-          filter: freezeFrame ? 'brightness(1.35) saturate(1.2)' : 'none',
-          transition: 'filter 0.15s ease',
-        }}>
-          {state && <TorusView state={state} paused={paused} />}
-        </div>
-
-        {/* RIGHT 22%: Lock Status */}
+        {/* RIGHT 26%: Lock Status + Chord + Hop Prediction + Mediant Arc */}
         <div className="flex-1 min-w-0"
              style={locked ? {
                borderRight: `2px solid rgba(0,255,136,0.5)`,
                boxShadow: `inset -4px 0 12px rgba(0,255,136,0.08)`,
-               animation: 'pulse-glow 1.8s ease-in-out infinite',
              } : {}}>
           {state && <LockStatus state={state} devMode={dev} />}
         </div>
@@ -273,16 +228,15 @@ export default function Dashboard() {
                animation: 'marquee 35s linear infinite',
              }}>
           &nbsp;&nbsp;&nbsp;
-          2D PCBA ↔ 3D Manifold — Real-time synchronized visualization of exact hardware in
-          ISOMORPH-023 patent · Passive analog front-end · Zero static power in interlocks ·
-          O(1) lock · N₁₁ × N₁₃ × N₁₇ = 2,431 coincidence states · Kinetic Interlock engaged ·
-          P = pause · N = next phase · S = still frame (1.5s) · C = captions · F = fullscreen · ` = dev panel
+          ISOMORPH-023 · 2D Physical PCBA — 11×13 = 143 Coincidence Nodes ·
+          RNS Fraction Trap · Addition-only detection · Zero static power in interlocks ·
+          O(1) resonance lock · Kinetic Interlock engaged · N₁₁ × N₁₃ × N₁₇ = 2,431 coincidence states ·
+          P = pause · N = next phase · S = still frame (1.5 s) · C = captions · F = fullscreen · ` = dev
           &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;
         </div>
       </footer>
 
-      {/* ══ PHASE CAPTION ════════════════════════════════════════════════ */}
-      {/* Freeze-frame flash indicator */}
+      {/* Freeze-frame indicator */}
       {freezeFrame && (
         <div className="fixed top-[8%] left-1/2 z-50 font-mono-tech text-[10px] font-bold px-3 py-1 rounded"
              style={{
@@ -296,6 +250,7 @@ export default function Dashboard() {
         </div>
       )}
 
+      {/* Phase captions */}
       {captions && state && (
         <div className="fixed bottom-12 left-1/2 z-50 font-mono-tech text-center"
              style={{
