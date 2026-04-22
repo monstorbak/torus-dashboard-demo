@@ -1,19 +1,12 @@
 'use client';
-/**
- * LockStatus — Right panel
- * Premium gauge-based display:
- *   - Circular lock dial
- *   - Chord bar charts (r11, r13, r17)
- *   - Semi-circular hop prediction speedometer
- *   - Mediant Reflex Arc convergence tree
- */
+
 import { useRef, useEffect, useState } from 'react';
 import type { SimulatorState } from '@/lib/isomorphSimulator';
 import { RING_A, RING_B, RING_C } from '@/lib/isomorphSimulator';
 
 interface Props { state: SimulatorState; devMode: boolean; }
 
-// ── Circular lock gauge ───────────────────────────────────────────────────────
+// ── Lock Gauge ─────────────────────────────────────────────────────────
 function LockGauge({ progress, locked, lockTime }: {
   progress: number; locked: boolean; lockTime: number;
 }) {
@@ -24,11 +17,9 @@ function LockGauge({ progress, locked, lockTime }: {
     const W = c.width, H = c.height, cx = W/2, cy = H/2, r = Math.min(W,H)/2 - 8;
     ctx.clearRect(0,0,W,H);
 
-    // Background ring
     ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI*2);
     ctx.strokeStyle = '#0d2040'; ctx.lineWidth = 8; ctx.stroke();
 
-    // Tick marks
     for (let i = 0; i < 24; i++) {
       const a = (i/24) * Math.PI*2 - Math.PI/2;
       const inner = r - (i%6===0 ? 12 : 7);
@@ -40,21 +31,18 @@ function LockGauge({ progress, locked, lockTime }: {
       ctx.stroke();
     }
 
-    // Progress arc
     const startA = -Math.PI/2;
-    const endA   = startA + progress * Math.PI * 2;
+    const endA = startA + progress * Math.PI * 2;
     const arcColor = locked ? '#00ff88' : progress > 0.6 ? '#00ccff' : '#0088cc';
     ctx.beginPath(); ctx.arc(cx, cy, r, startA, endA);
     ctx.strokeStyle = arcColor; ctx.lineWidth = 6; ctx.lineCap = 'round'; ctx.stroke();
 
-    // Glow on progress end
     if (progress > 0.05) {
       ctx.beginPath(); ctx.arc(cx, cy, r, startA, endA);
       ctx.strokeStyle = arcColor.replace(')', ',0.3)').replace('rgb','rgba');
       ctx.lineWidth = 14; ctx.stroke();
     }
 
-    // Center text
     ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
     if (locked) {
       ctx.fillStyle = '#00ff88'; ctx.font = 'bold 11px monospace';
@@ -72,7 +60,7 @@ function LockGauge({ progress, locked, lockTime }: {
   return <canvas ref={cRef} width={110} height={110} className="w-full h-full" />;
 }
 
-// ── Chord bar chart ───────────────────────────────────────────────────────────
+// ── Chord Bars ─────────────────────────────────────────────────────────
 function ChordBars({ chord }: { chord: {r11:number;r13:number;r17:number} }) {
   const items = [
     { l:'r₁₁', v:chord.r11, max:RING_A, color:'#4488ff' },
@@ -104,11 +92,13 @@ function ChordBars({ chord }: { chord: {r11:number;r13:number;r17:number} }) {
   );
 }
 
-// ── Semi-circular speedometer ─────────────────────────────────────────────────
-function Speedometer({ value, max, label, unit, color = '#00ccff', stable = false }: {
-  value: number; max: number; label: string; unit: string; color?: string; stable?: boolean;
+// ── Speedometer with Smoothing + Stability ─────────────────────────────
+function Speedometer({ value, max, label, unit, color = '#00ccff', isStable = false }: {
+  value: number; max: number; label: string; unit: string; color?: string; isStable?: boolean;
 }) {
   const cRef = useRef<HTMLCanvasElement>(null);
+  const stableColor = isStable ? '#00ff88' : color;
+
   useEffect(() => {
     const c = cRef.current; if (!c) return;
     const ctx = c.getContext('2d')!;
@@ -116,7 +106,7 @@ function Speedometer({ value, max, label, unit, color = '#00ccff', stable = fals
     const cx = W/2, cy = H - 10, r = Math.min(W*0.48, H - 18);
     ctx.clearRect(0,0,W,H);
 
-    const startA = Math.PI, endA = Math.PI*2; // bottom semicircle
+    const startA = Math.PI, endA = Math.PI*2;
     const frac = Math.min(1, value/max);
     const needleA = startA + frac * Math.PI;
 
@@ -138,65 +128,67 @@ function Speedometer({ value, max, label, unit, color = '#00ccff', stable = fals
 
     // Filled arc
     ctx.beginPath(); ctx.arc(cx, cy, r, startA, needleA);
-    ctx.strokeStyle = color; ctx.lineWidth = 5; ctx.lineCap = 'round'; ctx.stroke();
+    ctx.strokeStyle = stableColor; ctx.lineWidth = 5; ctx.lineCap = 'round'; ctx.stroke();
 
-    // Glow
+    // Glow — slightly stronger when stable
     ctx.beginPath(); ctx.arc(cx, cy, r, startA, needleA);
-    ctx.strokeStyle = color + '44'; ctx.lineWidth = 12; ctx.stroke();
+    ctx.strokeStyle = stableColor + (isStable ? '66' : '44'); ctx.lineWidth = 12; ctx.stroke();
 
-    // Needle
+    // Needle — 1.8px per Grok spec (was 1.5)
     ctx.beginPath();
     ctx.moveTo(cx, cy);
     ctx.lineTo(cx + (r-12)*Math.cos(needleA), cy + (r-12)*Math.sin(needleA));
-    ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 1.5; ctx.lineCap = 'round'; ctx.stroke();
+    ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 1.8; ctx.lineCap = 'round'; ctx.stroke();
 
     // Center hub
     ctx.beginPath(); ctx.arc(cx, cy, 4, 0, Math.PI*2);
-    ctx.fillStyle = color; ctx.fill();
+    ctx.fillStyle = stableColor; ctx.fill();
 
-    // Value label
+    // Value — 12px when stable/locked
     ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-    ctx.fillStyle = color; ctx.font = `bold 11px monospace`;
+    ctx.fillStyle = stableColor; ctx.font = `bold 12px monospace`;
     ctx.fillText(`${Math.round(value)}`, cx, cy - r*0.38);
     ctx.fillStyle = '#336688'; ctx.font = '8px monospace';
     ctx.fillText(unit, cx, cy - r*0.38 + 12);
     ctx.fillStyle = '#1e4a7a'; ctx.font = '7px monospace';
     ctx.fillText(label, cx, cy - 2);
 
-    // STABLE badge under needle
-    if (stable) {
-      ctx.fillStyle = '#00ff88';
-      ctx.font = 'bold 7px monospace';
-      ctx.fillText('STABLE', cx, cy - 2);
+    // STABLE badge — positioned below the needle pivot
+    if (isStable) {
+      ctx.fillStyle = '#00ff88'; ctx.font = 'bold 7px monospace';
+      ctx.fillText('STABLE', cx, cy + 14);
     }
-  }, [value, max, label, unit, color, stable]);
+  }, [value, max, label, unit, stableColor, isStable]);
 
   return <canvas ref={cRef} width={110} height={62} className="w-full h-full"/>;
 }
 
-// ── Main component ────────────────────────────────────────────────────────────
+// ── Main LockStatus Component ──────────────────────────────────────────
 export default function LockStatus({ state, devMode }: Props) {
   const { chord, locked, lockTime, lockProgress, predictedChord,
           hopInterval, mediantTree, mediantRatio, phaseIndex,
-          cycleCount, seed, hitCounts, phaseName } = state;
+          cycleCount, phaseName } = state;
 
-  // ── Smoothed hop interval with hysteresis ───────────────────────────
+  // ── Smoothed & Stable Hop Interval ──────────────────────────────────
   const [displayedHopInterval, setDisplayedHopInterval] = useState(hopInterval);
+  const [isPredictionStable, setIsPredictionStable] = useState(false);
 
   useEffect(() => {
-    // Confidence: active node exists at depth ≥ 3 → high confidence → more smoothing
-    const hasDeepActive = mediantTree.some(n => n.active && n.depth >= 3);
-    const alpha = hasDeepActive ? 0.12 : 0.30; // lower alpha = heavier smoothing
-    setDisplayedHopInterval(prev => prev * (1 - alpha) + hopInterval * alpha);
-  }, [hopInterval, mediantTree]);
+    // Confidence from arc depth — active nodes filtered at any depth
+    const activeDepth = mediantTree.filter(n => n.active).length;
+    const confidence = Math.min(1, activeDepth / 5);
 
-  // ── Stability detection ─────────────────────────────────────────────
-  // Stable when mediant tree has converged to depth ≥ 4 AND lock is confirmed
-  const isStable = locked &&
-    mediantTree.some(n => n.active && n.depth >= 4) &&
-    mediantRatio.q > 0;
+    // Heavy smoothing (0.85 hold) when confident, lighter (0.4 hold) when not
+    const smoothingFactor = confidence > 0.6 ? 0.85 : 0.4;
+    const newValue = displayedHopInterval * smoothingFactor + hopInterval * (1 - smoothingFactor);
 
-  const gaugeColor = isStable ? '#00ff88' : '#00ccff';
+    setDisplayedHopInterval(newValue);
+
+    // Stable = locked + arc converged + needle has actually settled (< 8ms diff)
+    const stable = locked && confidence > 0.7 && Math.abs(newValue - hopInterval) < 8;
+    setIsPredictionStable(stable);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [hopInterval, mediantTree, locked]);
 
   return (
     <div className="panel flex flex-col h-full p-2 gap-2 overflow-hidden">
@@ -212,7 +204,7 @@ export default function LockStatus({ state, devMode }: Props) {
         </div>
       </div>
 
-      {/* ── Chord bars ──────────────────────────────────────────────── */}
+      {/* ── Chord Bars ──────────────────────────────────────────────── */}
       <div className="shrink-0">
         <div className="font-mono-tech text-[8px] mb-1.5"
              style={{ color: 'var(--white-dim)' }}>ISOMORPHIC CHORD</div>
@@ -221,14 +213,20 @@ export default function LockStatus({ state, devMode }: Props) {
 
       <div style={{ height: 1, background: 'rgba(30,74,122,0.4)' }} className="shrink-0"/>
 
-      {/* ── Next hop speedometer ──────────────────────────────────── */}
+      {/* ── Next Hop Prediction ───────────────────────────────────── */}
       <div className="shrink-0">
         <div className="font-mono-tech text-[8px] mb-1"
              style={{ color: 'var(--white-dim)' }}>NEXT HOP PREDICTION</div>
         <div className="flex gap-2 items-end">
           <div style={{ width: 110, height: 62, flexShrink: 0 }}>
-            <Speedometer value={displayedHopInterval} max={150} label="HOP INTERVAL" unit="ms"
-                         color={gaugeColor} stable={isStable}/>
+            <Speedometer
+              value={displayedHopInterval}
+              max={150}
+              label="HOP INTERVAL"
+              unit="ms"
+              color={isPredictionStable ? '#00ff88' : '#00ccff'}
+              isStable={isPredictionStable}
+            />
           </div>
           <div className="flex flex-col gap-0.5 text-[8px] font-mono-tech flex-1">
             <div style={{ color: 'var(--white-dim)' }}>
@@ -243,7 +241,7 @@ export default function LockStatus({ state, devMode }: Props) {
             <div className="mt-0.5" style={{ color: 'rgba(100,140,180,0.6)' }}>
               ratio {mediantRatio.p}/{mediantRatio.q}
             </div>
-            {isStable && (
+            {isPredictionStable && (
               <div className="mt-1 font-bold text-[9px]"
                    style={{ color: '#00ff88', letterSpacing: '0.1em' }}>
                 ● STABLE
@@ -258,9 +256,7 @@ export default function LockStatus({ state, devMode }: Props) {
       {/* ── Mediant Reflex Arc ────────────────────────────────────── */}
       <div className="flex-1 min-h-0 overflow-hidden">
         <div className="font-mono-tech text-[8px] mb-1"
-             style={{ color: 'var(--white-dim)' }}>
-          MEDIANT REFLEX ARC
-        </div>
+             style={{ color: 'var(--white-dim)' }}>MEDIANT REFLEX ARC</div>
         <div className="space-y-1 overflow-hidden">
           {mediantTree.slice(0, 7).map((node, i) => (
             <div key={i} className="flex items-center gap-1.5">
@@ -292,14 +288,15 @@ export default function LockStatus({ state, devMode }: Props) {
         </div>
       </div>
 
-      {/* ── Phase / cycle ────────────────────────────────────────── */}
+      {/* ── Phase / Cycle ────────────────────────────────────────── */}
       <div className="shrink-0">
         <div className="flex gap-0.5 mb-1">
           {[0,1,2,3,4].map(i => (
             <div key={i} className="flex-1 h-1 rounded-sm transition-all duration-300"
                  style={{
-                   background: i < phaseIndex ? '#0066aa' :
-                               i === phaseIndex ? 'var(--cyan)' : 'rgba(10,20,40,0.8)',
+                   background: i < phaseIndex ? '#0066aa'
+                             : i === phaseIndex ? 'var(--cyan)'
+                             : 'rgba(10,20,40,0.8)',
                    boxShadow: i === phaseIndex ? '0 0 4px var(--cyan)' : 'none',
                  }}/>
           ))}
@@ -309,24 +306,19 @@ export default function LockStatus({ state, devMode }: Props) {
         </div>
       </div>
 
-      {/* ── Dev panel ────────────────────────────────────────────── */}
+      {/* ── Dev Panel ────────────────────────────────────────────── */}
       {devMode && (
         <div className="shrink-0 rounded p-1.5 font-mono-tech text-[7px]"
              style={{ background: 'rgba(0,0,0,0.5)', border: '1px solid rgba(255,170,0,0.3)' }}>
           <div className="font-bold mb-0.5" style={{ color: 'var(--amber)' }}>DEV (~)</div>
           <div style={{ color: 'var(--white-dim)' }}>
-            Seed: 0x{seed.toString(16).toUpperCase().padStart(8,'0')}
+            Seed: 0x{state.seed.toString(16).toUpperCase().padStart(8,'0')}
           </div>
           <div style={{ color: 'var(--white-dim)' }}>t: {state.simTime.toFixed(2)}s</div>
           <div style={{ color: 'var(--white-dim)' }}>Lock: {(lockProgress*100).toFixed(1)}%</div>
-          {hitCounts && (
-            <div style={{ color: 'rgba(100,140,180,0.6)' }}>
-              Top: {Array.from(hitCounts).map((h,i)=>({h,i}))
-                .sort((a,b)=>b.h-a.h).slice(0,3)
-                .map(({h,i})=>`(${i%RING_A},${Math.floor(i/RING_A)}):${h}`)
-                .join(' ')}
-            </div>
-          )}
+          <div style={{ color: 'var(--white-dim)' }}>
+            Stable: {isPredictionStable ? 'YES' : 'NO'} · Interval: {displayedHopInterval.toFixed(1)} ms
+          </div>
         </div>
       )}
     </div>
